@@ -1,0 +1,27 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Mixvoip\AuditBundle\Service\AuditService: ~
+
+    Mixvoip\AuditBundle\UserResolver\SecurityUserResolver: ~
+
+    Mixvoip\AuditBundle\Interface\AuditUserResolverInterface:
+        alias: Mixvoip\AuditBundle\UserResolver\SecurityUserResolver
+
+    Mixvoip\AuditBundle\EventListener\DoctrineAuditListener:
+        arguments:
+            $excludedFields: []
+
+    Mixvoip\AuditBundle\Repository\AuditLogRepository: ~
+
+    Mixvoip\AuditBundle\Normalizer\AuditLogNormalizer: ~
+
+    Mixvoip\AuditBundle\QueryParameterResolver\DateTimeResolver: ~
+
+    Mixvoip\AuditBundle\Controller\AuditLogController:
+        tags: ['controller.service_arguments']
+
+    Mixvoip\AuditBundle\Routing\AuditRouteLoader:
+        tags: ['routing.route_loader']

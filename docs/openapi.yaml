@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: Mixvoip Audit Bundle API
+  description: REST API for querying audit logs recorded by the mixvoip/audit-bundle.
+  version: 1.0.0
+
+paths:
+  /audit-logs:
+    get:
+      summary: List audit logs
+      description: |
+        Returns a paginated list of audit log entries. The route path and required
+        role are configurable via bundle configuration.
+      operationId: getAuditLogs
+      tags:
+        - Audit Logs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          description: Search across id, entityType, metadata, entityId, ipAddress, and userEmail.
+          required: false
+          schema:
+            type: string
+            default: ""
+        - name: page
+          in: query
+          description: Page number for pagination.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of items per page.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 50
+        - name: userId
+          in: query
+          description: Filter by the ID of the user who performed the action.
+          required: false
+          schema:
+            type: string
+        - name: actionType
+          in: query
+          description: |
+            Filter by action type. Built-in values: `created`, `read`, `updated`, `deleted`.
+            Custom action types defined by the host application are also accepted.
+          required: false
+          schema:
+            type: string
+            enum:
+              - created
+              - read
+              - updated
+              - deleted
+        - name: startDate
+          in: query
+          description: Filter audit logs created on or after this date. Accepts any format parseable by PHP's `DateTimeImmutable`.
+          required: false
+          schema:
+            type: string
+            format: date-time
+            example: "2025-01-01 00:00:00"
+        - name: endDate
+          in: query
+          description: Filter audit logs created on or before this date. Accepts any format parseable by PHP's `DateTimeImmutable`.
+          required: false
+          schema:
+            type: string
+            format: date-time
+            example: "2025-12-31 23:59:59"
+      responses:
+        "200":
+          description: Paginated list of audit logs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedAuditLogResponse"
+        "401":
+          description: Authentication required.
+        "403":
+          description: Insufficient permissions (missing required role).
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier of the audit log entry.
+          example: "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+        actionType:
+          type: string
+          description: The type of action that was performed.
+          example: "created"
+        entityType:
+          type: string
+          description: Fully qualified class name of the audited entity.
+          example: "App\\Entity\\User"
+        entityId:
+          type: string
+          nullable: true
+          description: ID of the audited entity.
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        userId:
+          type: string
+          nullable: true
+          description: ID of the user who performed the action.
+          example: "u-12345"
+        userEmail:
+          type: string
+          nullable: true
+          description: Email of the user who performed the action.
+          example: "admin@example.com"
+        ipAddress:
+          type: string
+          nullable: true
+          description: Client IP address.
+          example: "203.0.113.50"
+        userAgent:
+          type: string
+          nullable: true
+          description: Client User-Agent header.
+          example: "Mozilla/5.0"
+        oldValues:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Entity field values before the change (for updates and deletes).
+          example:
+            name: "Old Name"
+        newValues:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Entity field values after the change (for creates and updates).
+          example:
+            name: "New Name"
+        metadata:
+          type: string
+          nullable: true
+          description: String representation of the entity (from `__toString()`).
+          example: "John Doe"
+        createdAt:
+          type: string
+          description: Timestamp of the audit log entry. Format is configurable via `date_format`.
+          example: "2025-07-14 10:30:00"
+
+    Pagination:
+      type: object
+      properties:
+        previous:
+          type: string
+          nullable: true
+          description: URL to the previous page, or null if on the first page.
+          example: "https://api.example.com/audit-logs?limit=50&page=1"
+        next:
+          type: string
+          nullable: true
+          description: URL to the next page, or null if on the last page.
+          example: "https://api.example.com/audit-logs?limit=50&page=3"
+
+    PaginatedAuditLogResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
